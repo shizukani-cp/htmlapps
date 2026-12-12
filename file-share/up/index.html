@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ファイル共有(笑) アップローダー</title>
+</head>
+<body>
+<input type="file" id="file">
+<button id="btn">URL生成</button>
+
+<p>URL:</p>
+<textarea id="result" rows="10" cols="80"></textarea>
+
+<script>
+document.getElementById("btn").addEventListener("click", async () => {
+    const file = document.getElementById("file").files[0];
+    if (!file) return;
+
+    const buffer = await file.arrayBuffer();
+
+    const metadata = {
+        filename: file.name,
+        size: file.size,
+        type: file.type,
+        lastModified: file.lastModified
+    };
+
+    const metadataBytes = new TextEncoder().encode(
+        JSON.stringify(metadata)
+    );
+
+    const combined = new Uint8Array(
+        4 + metadataBytes.length + buffer.byteLength
+    );
+
+    const view = new DataView(combined.buffer);
+    view.setUint32(0, metadataBytes.length);
+
+    combined.set(metadataBytes, 4);
+    combined.set(
+        new Uint8Array(buffer),
+        4 + metadataBytes.length
+    );
+
+    let binary = "";
+    for (const b of combined) {
+        binary += String.fromCharCode(b);
+    }
+
+    const base64 = btoa(binary);
+
+    const url = "https://shizukani-cp.github.io/htmlapps/file-share/view?data="
+     + encodeURIComponent(base64);
+
+    document.getElementById("result").value = url;
+});
+</script>
+</body>
+</html>

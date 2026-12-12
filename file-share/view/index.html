@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ファイル共有(笑) ビューアー</title>
+<style>
+body {
+    font-family: sans-serif;
+    margin: 2rem;
+}
+
+pre {
+    padding: 1rem;
+    border: 1px solid #ccc;
+    overflow: auto;
+    white-space: pre-wrap;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+#error {
+    color: red;
+}
+</style>
+</head>
+<body>
+
+<div id="info"></div>
+
+<p>
+    <a id="download" style="display:none;">ダウンロード</a>
+</p>
+
+<div id="preview"></div>
+
+<p id="error"></p>
+
+<script>
+function decodePayload(base64) {
+    const binary = atob(base64);
+
+    const bytes = Uint8Array.from(
+        binary,
+        c => c.charCodeAt(0)
+    );
+
+    const view = new DataView(bytes.buffer);
+
+    const metadataLength = view.getUint32(0);
+
+    const metadataBytes = bytes.slice(
+        4,
+        4 + metadataLength
+    );
+
+    const metadata = JSON.parse(
+        new TextDecoder().decode(metadataBytes)
+    );
+
+    const fileBytes = bytes.slice(
+        4 + metadataLength
+    );
+
+    return {
+        metadata,
+        fileBytes
+    };
+}
+
+try {
+    const params = new URLSearchParams(location.search);
+    const data = params.get("data");
+
+    if (!data) {
+        throw new Error("dataパラメータなし");
+    }
+
+    const { metadata, fileBytes } =
+        decodePayload(data);
+
+    const file = new File(
+        [fileBytes],
+        metadata.filename,
+        {
+            type: metadata.type
+        }
+    );
+
+    const url = URL.createObjectURL(file);
+
+    document.getElementById("info").innerHTML = `
+        <ul>
+            <li>名前: ${metadata.filename}</li>
+            <li>サイズ: ${metadata.size} bytes</li>
+            <li>MIME: ${metadata.type || "(なし)"}</li>
+        </ul>
+    `;
+
+    const download =
+        document.getElementById("download");
+
+    download.href = url;
+    download.download = metadata.filename;
+    download.textContent =
+        "ダウンロード";
+    download.style.display = "";
+
+    const preview =
+        document.getElementById("preview");
+
+    if (
+        metadata.type &&
+        metadata.type.startsWith("image/")
+    ) {
+        const img =
+            document.createElement("img");
+
+        img.src = url;
+        img.alt = metadata.filename;
+
+        preview.appendChild(img);
+    }
+    else if (
+        metadata.type &&
+        metadata.type.startsWith("text/")
+    ) {
+        const text =
+            new TextDecoder().decode(fileBytes);
+
+        const pre =
+            document.createElement("pre");
+
+        pre.textContent = text;
+
+        preview.appendChild(pre);
+    }
+    else {
+        preview.textContent =
+            "プレビュー非対応";
+    }
+
+} catch (err) {
+    document.getElementById("error")
+        .textContent =
+        "復元失敗: " + err.message;
+}
+</script>
+
+</body>
+</html>
