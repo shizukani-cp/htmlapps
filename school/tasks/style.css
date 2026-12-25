@@ -1,0 +1,266 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f7fb;
+  color: #202b3a;
+  font: 16px system-ui, sans-serif;
+}
+main {
+  max-width: 820px;
+  margin: auto;
+  padding: 24px 16px;
+}
+header, .toolbar, .row, .actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  margin-bottom: 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.7rem;
+}
+header p {
+  margin: 4px 0;
+}
+.toolbar {
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+button {
+  border: 1px solid #cbd5e1;
+  background: white;
+  border-radius: 9px;
+  padding: 9px 13px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+button:hover {
+  background: #eaf0f9;
+}
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+#add, #save {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+}
+#tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.task-column {
+  min-width: 0;
+}
+.task-column h2 {
+  font-size: 1.2rem;
+}
+.task-list {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+@media (max-width: 600px) {
+  #tasks {
+    grid-template-columns: 1fr;
+  }
+}
+.card {
+  background: white;
+  border: 1px solid #e0e6ef;
+  border-radius: 13px;
+  padding: 16px;
+  box-shadow: 0 2px 7px #152d4a0a;
+}
+.card.done {
+  opacity: .6;
+}
+.card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.meta {
+  font-size: .86rem;
+  color: #526278;
+  margin: 8px 0;
+}
+.desc {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.badge {
+  background: #eaf0ff;
+  color: #23478b;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: .78rem;
+}
+.badge.optional {
+  background: #e6f5ed;
+  color: #17623a;
+}
+.badge.overdue {
+  background: #ffe8e8;
+  color: #a92323;
+}
+.buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.buttons button {
+  font-size: .85rem;
+  padding: 6px 10px;
+}
+#status {
+  min-height: 1.5em;
+  color: #9b3030;
+  margin-bottom: 8px;
+}
+dialog {
+  border: 0;
+  border-radius: 14px;
+  max-width: min(94vw,480px);
+  width: 100%;
+  padding: 24px;
+  box-shadow: 0 12px 50px #0004;
+}
+dialog::backdrop {
+  background: #15243a88;
+}
+form {
+  display: grid;
+  gap: 13px;
+}
+form h2 {
+  margin: 0;
+}
+form label {
+  display: grid;
+  gap: 5px;
+}
+form label:has([type=checkbox]) {
+  display: flex;
+  align-items: center;
+}
+form input:not([type=checkbox]), form textarea {
+  width: 100%;
+  border: 1px solid #aab6c6;
+  border-radius: 7px;
+  padding: 9px;
+  font: inherit;
+}
+.actions {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+@media(max-width:480px) {
+  main {
+    padding: 16px 10px;
+  }
+  .card {
+    padding: 12px;
+  }
+}
+.header-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#serverError {
+  color: #b42323;
+  margin: 0;
+}
+#serverDialog p {
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.card .row {
+  justify-content: flex-start;
+}
+.card .row label {
+  flex-shrink: 0;
+}
+.card input[type="checkbox"] {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #777;
+  border-radius: 50%;
+  background: white;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.card input[type="checkbox"]:checked {
+  background: #444;
+  border-color: #444;
+}
+.card input[type="checkbox"]:checked::after {
+  content: "✓";
+  display: block;
+  color: white;
+  text-align: center;
+  line-height: 17px;
+  font-size: 13px;
+}
+body {
+  background: #fafafa;
+  color: #222;
+}
+main {
+  max-width: 1000px;
+}
+.card {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 14px;
+}
+button {
+  border-radius: 4px;
+}
+#add,
+#save {
+  background: #444;
+  border-color: #444;
+}
+#add:hover,
+#save:hover {
+  background: #333;
+}
+.badge {
+  background: #eee;
+  color: #444;
+  border-radius: 3px;
+}
+.badge.optional {
+  background: #e8eee8;
+  color: #456045;
+}
+.badge.overdue {
+  background: #f5e5e5;
+  color: #a33;
+}
+.task-column h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 8px;
+}
