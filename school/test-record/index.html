@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成績管理アプリ</title>
+    <style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f4f9;
+    color: #333;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 950px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+    text-align: center;
+    color: #444;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 10px;
+    margin-top: 0;
+}
+
+.controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 15px;
+    background-color: #eef;
+    border-radius: 5px;
+    flex-wrap: wrap;
+}
+
+.controls-backup { background-color: #eaf2f8; }
+.controls-template { background-color: #e8f8f5; }
+
+.controls label {
+    font-weight: bold;
+}
+
+input[type="file"] {
+    flex-grow: 1;
+}
+
+select, input[type="text"], input[type="number"] {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+button {
+    padding: 10px 15px;
+    border: none;
+    background-color: #007bff;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+.btn-secondary { background-color: #6c757d; }
+.btn-secondary:hover { background-color: #5a6268; }
+
+.btn-success { background-color: #28a745; }
+.btn-success:hover { background-color: #218838; }
+
+.btn-danger { background-color: #dc3545; }
+.btn-danger:hover { background-color: #bd2130; }
+
+.btn-sm {
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+#grades-container {
+    margin-top: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 12px;
+    text-align: left;
+}
+
+th {
+    background-color: #f8f8f8;
+    font-weight: bold;
+}
+
+tr.subject-group td {
+    background-color: #e9ecef;
+    font-weight: bold;
+    font-size: 1.1em;
+}
+
+tr.collapsible {
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+tr.collapsible:hover td {
+    background-color: #dde2e7;
+}
+
+tr.collapsible td:first-child::before {
+    content: '▶ ';
+    font-family: monospace;
+}
+tr.collapsible.open td:first-child::before {
+    content: '▼ ';
+}
+
+.sub-subject td:first-child {
+    padding-left: 30px;
+}
+
+.cell-input {
+    width: 70px;
+    padding: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.hidden {
+    display: none;
+}
+.diff-plus { color: #28a745; font-weight: bold; }
+.diff-minus { color: #dc3545; font-weight: bold; }
+.diff-zero { color: #6c757d; }
+
+.warning-container {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+    border-radius: 5px;
+    padding: 10px 15px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    color: #6c757d;
+    font-size: 0.9em;
+}
+
+tfoot .grand-total-row td {
+    background-color: #e2e3e5;
+    font-weight: bold;
+    font-size: 1.1em;
+    border-top: 2px solid #333;
+}
+
+#notification-container {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+}
+
+.notification {
+    padding: 12px 20px;
+    border-radius: 5px;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.notification.show { opacity: 1; transform: translateY(0); }
+.notification.success { background-color: #28a745; }
+.notification.error { background-color: #dc3545; }
+
+.gui-editor-panel {
+    margin-top: 15px;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border: 1px dashed #bbb;
+    border-radius: 5px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.action-cell {
+    text-align: center;
+    width: 110px;
+    white-space: nowrap;
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>成績管理アプリ</h1>
+        
+        <div class="controls">
+            <label for="dataSelector">データ切替:</label>
+            <select id="dataSelector"><option value="">-- データを選択 --</option></select>
+            <input type="text" id="newDataName" placeholder="新しい成績データ名">
+            <button id="createDataButton">成績新規作成</button>
+            <button id="renameDataButton" class="btn-secondary">名前変更</button>
+            <button id="deleteDataButton" class="btn-danger">データ削除</button>
+        </div>
+
+        <div class="controls controls-template">
+            <label for="templateSelector">テンプレ:</label>
+            <select id="templateSelector"><option value="">-- テンプレを選択 --</option></select>
+            <input type="text" id="newTemplateName" placeholder="新しいテンプレ名">
+            <button id="saveTemplateButton" class="btn-success">現在の構成をテンプレ保存</button>
+            <button id="deleteTemplateButton" class="btn-danger">テンプレ削除</button>
+        </div>
+
+        <div class="controls">
+            <button id="loadButton">JSONファイル読込</button>
+            <button id="saveButton">ファイルに保存</button>
+            <input type="file" id="fileInput" accept=".json" style="display: none;">
+        </div>
+
+        <div class="controls controls-backup">
+            <label>一括管理:</label>
+            <button id="bulkExportButton" class="btn-secondary">全データ・テンプレを一括出力</button>
+            <button id="bulkImportButton" class="btn-success">一括インポート</button>
+            <input type="file" id="bulkFileInput" accept=".json" style="display: none;">
+        </div>
+
+        <div id="guiEditorPanel" class="gui-editor-panel hidden">
+            <strong>教科編集</strong>
+            <input type="text" id="addSubjectName" placeholder="教科名（例: 数学）" style="width:140px;">
+            <label><input type="checkbox" id="isGroupCheckbox"> グループ化(社会など)</label>
+            <select id="parentGroupSelector"><option value="">-- 属するグループ(任意) --</option></select>
+            <button id="addSubjectButton" class="btn-sm">教科を追加</button>
+        </div>
+
+        <div id="grades-container">
+            <p>データを選択するか、新規作成してください。</p>
+        </div>
+    </div>
+    <footer>
+        <p>&copy; 2026 shizukani-cp</p>
+    </footer>
+    <div id="notification-container"></div>
+
+    <script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- UI要素の取得 ---
+    const fileInput = document.getElementById('fileInput');
+    const loadButton = document.getElementById('loadButton');
+    const saveButton = document.getElementById('saveButton');
+    const gradesContainer = document.getElementById('grades-container');
+    const notificationContainer = document.getElementById('notification-container');
+    
+    const dataSelector = document.getElementById('dataSelector');
+    const newDataNameInput = document.getElementById('newDataName');
+    const createDataButton = document.getElementById('createDataButton');
+    const renameDataButton = document.getElementById('renameDataButton');
+    const deleteDataButton = document.getElementById('deleteDataButton');
+
+    const templateSelector = document.getElementById('templateSelector');
+    const newTemplateNameInput = document.getElementById('newTemplateName');
+    const saveTemplateButton = document.getElementById('saveTemplateButton');
+    const deleteTemplateButton = document.getElementById('deleteTemplateButton');
+
+    const bulkExportButton = document.getElementById('bulkExportButton');
+    const bulkImportButton = document.getElementById('bulkImportButton');
+    const bulkFileInput = document.getElementById('bulkFileInput');
+
+    const guiEditorPanel = document.getElementById('guiEditorPanel');
+    const addSubjectNameInput = document.getElementById('addSubjectName');
+    const isGroupCheckbox = document.getElementById('isGroupCheckbox');
+    const parentGroupSelector = document.getElementById('parentGroupSelector');
+    const addSubjectButton = document.getElementById('addSubjectButton');
+
+    // --- 状態変数 ---
+    let fileHandle = null;
+    let gradeData = null;
+    let isDirty = false;
+    let currentDataKey = ''; 
+
+    // --- ローカルストレージキー ---
+    const INDEX_KEY = 'gradeData_index';
+    const TPL_INDEX_KEY = 'gradeTemplate_index';
+
+    // ==========================================
+    // 1. 基本関数
+    // ==========================================
+    
+    function showNotification(message, type = 'success', duration = 3000) {
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.textContent = message;
+        notificationContainer.appendChild(notification);
+        setTimeout(() => notification.classList.add('show'), 10);
+        setTimeout(() => {
+            notification.classList.remove('show');
+            notification.addEventListener('transitionend', () => notification.remove());
+        }, duration);
+    }
+
+    function getStoredIndex() { const j = localStorage.getItem(INDEX_KEY); return j ? JSON.parse(j) : []; }
+    function getTemplateIndex() { const j = localStorage.getItem(TPL_INDEX_KEY); return j ? JSON.parse(j) : []; }
+
+    function updateSelectors() {
+        const idx = getStoredIndex();
+        dataSelector.innerHTML = '<option value="">-- データを選択 --</option>';
+        idx.forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = k; opt.textContent = k.replace('gradeData_slot_', '');
+            if (k === currentDataKey) opt.selected = true;
+            dataSelector.appendChild(opt);
+        });
+
+        const tIdx = getTemplateIndex();
+        templateSelector.innerHTML = '<option value="">-- テンプレを選択 --</option>';
+        tIdx.forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = k; opt.textContent = k.replace('gradeTemplate_slot_', '');
+            templateSelector.appendChild(opt);
+        });
+
+        parentGroupSelector.innerHTML = '<option value="">-- 属するグループ(任意) --</option>';
+        if (gradeData) {
+            for (const s in gradeData) {
+                if (!gradeData[s].hasOwnProperty('score')) {
+                    const opt = document.createElement('option');
+                    opt.value = s; opt.textContent = s;
+                    parentGroupSelector.appendChild(opt);
+                }
+            }
+        }
+    }
+
+    function saveToLocalStorage() {
+        if (!currentDataKey || !gradeData) return;
+        try {
+            localStorage.setItem(currentDataKey, JSON.stringify(gradeData));
+            const idx = getStoredIndex();
+            if (!idx.includes(currentDataKey)) {
+                idx.push(currentDataKey);
+                localStorage.setItem(INDEX_KEY, JSON.stringify(idx));
+            }
+            updateSelectors();
+        } catch (e) { console.error(e); }
+    }
+
+    function loadFromLocalStorage(key) {
+        if (!key) { gradeData = null; currentDataKey = ''; renderGrades(); return; }
+        try {
+            const s = localStorage.getItem(key);
+            if (s) {
+                gradeData = JSON.parse(s); currentDataKey = key;
+                renderGrades(); isDirty = false;
+                showNotification(`データ「${key.replace('gradeData_slot_', '')}」を読み込みました。`);
+            }
+        } catch (e) { showNotification('データの読み込みに失敗しました。', 'error'); }
+    }
+
+    // オブジェクトのキーを並べ替えるヘルパー関数
+    function reorderObjectKeys(obj, targetKey, direction) {
+        const keys = Object.keys(obj);
+        const index = keys.indexOf(targetKey);
+        if (index === -1) return obj;
+        
+        const newIndex = direction === 'up' ? index - 1 : index + 1;
+        if (newIndex < 0 || newIndex >= keys.length) return obj;
+        
+        const temp = keys[index];
+        keys[index] = keys[newIndex];
+        keys[newIndex] = temp;
+        
+        const newObj = {};
+        keys.forEach(k => { newObj[k] = obj[k]; });
+        return newObj;
+    }
+
+    // ==========================================
+    // 2. 計算・描画関連の関数
+    // ==========================================
+    function getDiffClass(diff) {
+        if (diff > 0) return 'diff-plus';
+        if (diff < 0) return 'diff-minus';
+        return 'diff-zero';
+    }
+
+    function formatDiff(diff) {
+        const numDiff = Number(diff);
+        if (isNaN(numDiff)) return "";
+        const roundedNum = Math.round(numDiff * 100) / 100;
+        if (numDiff > 0) return `+${roundedNum}`;
+        return roundedNum;
+    }
+
+    function calculateTotals(subjectData) {
+        let totalTargetScore = 0; let totalScore = 0; let totalBestScore = 0; let totalAverage = 0;
+        for (const subSubject in subjectData) {
+            totalTargetScore += Number(subjectData[subSubject].target_score) || 0;
+            totalScore += Number(subjectData[subSubject].score) || 0;
+            totalBestScore += Number(subjectData[subSubject].best_score) || 0;
+            totalAverage += Number(subjectData[subSubject].average) || 0;
+        }
+        const totalTargetDiff = totalScore - totalTargetScore;
+        const totalAverageDiff = totalScore - totalAverage;
+        return { totalTargetScore, totalScore, totalBestScore, totalAverage: parseFloat(totalAverage.toFixed(1)), totalTargetDiff, totalAverageDiff };
+    }
+
+    function calculateGrandTotals() {
+        let grandTotalTargetScore = 0; let grandTotalScore = 0; let grandTotalBestScore = 0; let grandTotalAverage = 0;
+        for (const subject in gradeData) {
+            const subjectData = gradeData[subject];
+            if (subjectData.hasOwnProperty('score')) {
+                grandTotalTargetScore += Number(subjectData.target_score) || 0;
+                grandTotalScore += Number(subjectData.score) || 0;
+                grandTotalBestScore += Number(subjectData.best_score) || 0;
+                grandTotalAverage += Number(subjectData.average) || 0;
+            } else {
+                for (const subSubject in subjectData) {
+                    const subData = subjectData[subSubject];
+                    grandTotalTargetScore += Number(subData.target_score) || 0;
+                    grandTotalScore += Number(subData.score) || 0;
+                    grandTotalBestScore += Number(subData.best_score) || 0;
+                    grandTotalAverage += Number(subData.average) || 0;
+                }
+            }
+        }
+        return { grandTotalTargetScore, grandTotalScore, grandTotalBestScore, grandTotalAverage };
+    }
+
+    function updateGrandTotalDisplay(tableElement) {
+        if (!gradeData || Object.keys(gradeData).length === 0) return;
+        const tfoot = tableElement ? tableElement.querySelector('tfoot') : document.querySelector('#grades-container tfoot');
+        if (!tfoot) return;
+
+        const totals = calculateGrandTotals();
+        const targetDiff = totals.grandTotalScore - totals.grandTotalTargetScore;
+        const averageDiff = totals.grandTotalScore - totals.grandTotalAverage;
+
+        tfoot.innerHTML = `
+            <tr class="grand-total-row">
+                <td>総合</td>
+                <td>${totals.grandTotalTargetScore}</td>
+                <td>${totals.grandTotalScore}</td>
+                <td class="diff-target ${getDiffClass(targetDiff)}">${formatDiff(targetDiff)}</td>
+                <td>${totals.grandTotalBestScore}</td>
+                <td>${totals.grandTotalAverage.toFixed(1)}</td>
+                <td class="diff-average ${getDiffClass(averageDiff)}">${formatDiff(averageDiff.toFixed(1))}</td>
+                <td></td>
+            </tr>
+        `;
+    }
+
+    function createGradeRow(displayName, mainSubject, data, isSubSubject = false) {
+        const row = document.createElement('tr');
+        const targetDiff = (data.score || 0) - (data.target_score || 0);
+        const averageDiff = (data.score || 0) - (data.average || 0);
+        if (isSubSubject) row.classList.add('sub-subject');
+
+        row.innerHTML = `
+            <td>${displayName}</td>
+            <td><input type="number" class="cell-input target-score-input" value="${data.target_score || 0}" min="0" max="${data.best_score}" data-main-subject="${mainSubject}" data-sub-subject="${isSubSubject ? displayName : ''}" data-property="target_score"></td>
+            <td><input type="number" class="cell-input score-input" value="${data.score}" min="0" max="${data.best_score}" data-main-subject="${mainSubject}" data-sub-subject="${isSubSubject ? displayName : ''}" data-property="score"></td>
+            <td class="diff-target ${getDiffClass(targetDiff)}">${formatDiff(targetDiff)}</td>
+            <td><input type="number" class="cell-input best-score-input" value="${data.best_score}" min="0" data-main-subject="${mainSubject}" data-sub-subject="${isSubSubject ? displayName : ''}" data-property="best_score"></td>
+            <td><input type="number" class="cell-input average-input" value="${data.average}" min="0" step="0.1" data-main-subject="${mainSubject}" data-sub-subject="${isSubSubject ? displayName : ''}" data-property="average"></td>
+            <td class="diff-average ${getDiffClass(averageDiff)}">${formatDiff(averageDiff.toFixed(1))}</td>
+            <td class="action-cell">
+                <button class="btn-secondary btn-sm move-btn" data-main="${mainSubject}" data-sub="${isSubSubject ? displayName : ''}" data-dir="up">▲</button>
+                <button class="btn-secondary btn-sm move-btn" data-main="${mainSubject}" data-sub="${isSubSubject ? displayName : ''}" data-dir="down">▼</button>
+                <button class="btn-danger btn-sm delete-row-btn" data-main="${mainSubject}" data-sub="${isSubSubject ? displayName : ''}">消去</button>
+            </td>
+        `;
+        return row;
+    }
+
+    function renderGrades() {
+        if (!gradeData || Object.keys(gradeData).length === 0) {
+            gradesContainer.innerHTML = '<p>データが空か選択されていません。</p>';
+            guiEditorPanel.classList.add('hidden');
+            return;
+        }
+
+        const openedGroups = [];
+        document.querySelectorAll('tr.collapsible.open').forEach(row => {
+            if (row.dataset.subjectGroup) {
+                openedGroups.push(row.dataset.subjectGroup);
+            }
+        });
+
+        let activeInputInfo = null;
+        const activeEl = document.activeElement;
+        if (activeEl && activeEl.classList.contains('cell-input')) {
+            activeInputInfo = {
+                mainSubject: activeEl.dataset.mainSubject,
+                subSubject: activeEl.dataset.subSubject,
+                property: activeEl.dataset.property
+            };
+        }
+
+        guiEditorPanel.classList.remove('hidden');
+        gradesContainer.innerHTML = '';
+        const table = document.createElement('table');
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th>科目</th><th>目標点</th><th>得点</th><th>目標差</th><th>満点</th><th>平均点</th><th>平均差</th><th class="action-cell">操作</th>
+                </tr>
+            </thead>
+            <tbody></tbody><tfoot></tfoot>
+        `;
+        const tbody = table.querySelector('tbody');
+
+        for (const subject in gradeData) {
+            const subjectData = gradeData[subject];
+            if (subjectData.hasOwnProperty('score')) {
+                const row = createGradeRow(subject, subject, subjectData);
+                tbody.appendChild(row);
+            } else {
+                const totals = calculateTotals(subjectData);
+                const headerRow = document.createElement('tr');
+                headerRow.className = 'collapsible subject-group';
+                headerRow.dataset.subjectGroup = subject;
+                headerRow.innerHTML = `
+                    <td>${subject}</td>
+                    <td>${totals.totalTargetScore}</td>
+                    <td class="total-score">${totals.totalScore}</td>
+                    <td class="diff-target ${getDiffClass(totals.totalTargetDiff)}">${formatDiff(totals.totalTargetDiff)}</td>
+                    <td class="total-best-score">${totals.totalBestScore}</td>
+                    <td class="total-average">${totals.totalAverage}</td>
+                    <td class="diff-average ${getDiffClass(totals.totalAverageDiff)}">${formatDiff(totals.totalAverageDiff.toFixed(1))}</td>
+                    <td class="action-cell">
+                        <button class="btn-secondary btn-sm move-btn" data-main="${subject}" data-sub="" data-dir="up">▲</button>
+                        <button class="btn-secondary btn-sm move-btn" data-main="${subject}" data-sub="" data-dir="down">▼</button>
+                        <button class="btn-danger btn-sm delete-row-btn" data-main="${subject}" data-sub="">消去</button>
+                    </td>
+                `;
+                tbody.appendChild(headerRow);
+
+                for (const subSubject in subjectData) {
+                    const subSubjectData = subjectData[subSubject];
+                    const row = createGradeRow(subSubject, subject, subSubjectData, true);
+                    row.classList.add('hidden');
+                    row.dataset.parentSubject = subject;
+                    tbody.appendChild(row);
+                }
+            }
+        }
+        
+        gradesContainer.appendChild(table);
+
+        openedGroups.forEach(groupName => {
+            const headerRow = tbody.querySelector(`tr.collapsible[data-subject-group="${groupName}"]`);
+            if (headerRow) headerRow.classList.add('open');
+            tbody.querySelectorAll(`tr[data-parent-subject="${groupName}"]`).forEach(r => {
+                r.classList.remove('hidden');
+            });
+        });
+
+        if (activeInputInfo) {
+            const subSelector = activeInputInfo.subSubject ? `[data-sub-subject="${activeInputInfo.subSubject}"]` : '[data-sub-subject=""]';
+            const targetInput = tbody.querySelector(
+                `.cell-input[data-main-subject="${activeInputInfo.mainSubject}"]${subSelector}[data-property="${activeInputInfo.property}"]`
+            );
+            
+            if (targetInput) {
+                targetInput.focus();
+                const valLen = targetInput.value.length;
+                targetInput.setSelectionRange(valLen, valLen);
+            }
+        }
+
+        updateGrandTotalDisplay(table);
+        updateSelectors(); 
+    }
+
+    // ==========================================
+    // 3. イベントリスナー
+    // ==========================================
+
+    dataSelector.addEventListener('change', (e) => loadFromLocalStorage(e.target.value));
+
+    // 成績データ新規作成
+    createDataButton.addEventListener('click', () => {
+        const name = newDataNameInput.value.trim();
+        if (!name) { showNotification('データ名を入力してください。', 'error'); return; }
+        
+        const tVal = templateSelector.value;
+        let baseData = {};
+        if (tVal) {
+            baseData = JSON.parse(localStorage.getItem(tVal)) || {};
+        } else {
+            baseData = { "国語": { "target_score": 80, "score": 0, "best_score": 100, "average": 60 } };
+        }
+
+        currentDataKey = `gradeData_slot_${name}`;
+        gradeData = baseData;
+        saveToLocalStorage();
+        renderGrades();
+        newDataNameInput.value = '';
+        showNotification(`データ「${name}」を作成しました。`);
+    });
+
+    // データ名変更 (Rename)
+    renameDataButton.addEventListener('click', () => {
+        if (!currentDataKey) { showNotification('変更するデータが選択されていません。', 'error'); return; }
+        
+        const oldName = currentDataKey.replace('gradeData_slot_', '');
+        const newName = prompt('新しいデータ名を入力してください:', oldName);
+        
+        if (!newName || newName.trim() === '' || newName === oldName) return;
+        
+        const newKey = `gradeData_slot_${newName.trim()}`;
+        let idx = getStoredIndex();
+        
+        if (idx.includes(newKey)) {
+            showNotification('その名前は既に使われています。', 'error');
+            return;
+        }
+        
+        localStorage.setItem(newKey, JSON.stringify(gradeData));
+        localStorage.removeItem(currentDataKey);
+        
+        idx = idx.map(k => k === currentDataKey ? newKey : k);
+        localStorage.setItem(INDEX_KEY, JSON.stringify(idx));
+        
+        currentDataKey = newKey;
+        updateSelectors();
+        showNotification(`データ名を「${newName.trim()}」に変更しました。`);
+    });
+
+    // 成績データ削除
+    deleteDataButton.addEventListener('click', () => {
+        if (!currentDataKey) { showNotification('削除するデータが選択されていません。', 'error'); return; }
+        const displayName = currentDataKey.replace('gradeData_slot_', '');
+        if (!confirm(`データ「${displayName}」を本当に削除しますか？`)) return;
+
+        localStorage.removeItem(currentDataKey);
+        let idx = getStoredIndex();
+        idx = idx.filter(k => k !== currentDataKey);
+        localStorage.setItem(INDEX_KEY, JSON.stringify(idx));
+
+        showNotification(`データ「${displayName}」を削除しました。`);
+        currentDataKey = ''; gradeData = null;
+        renderGrades();
+    });
+
+    // テンプレ保存
+    saveTemplateButton.addEventListener('click', () => {
+        const name = newTemplateNameInput.value.trim();
+        if (!name) { showNotification('テンプレ名を入力してください。', 'error'); return; }
+        if (!gradeData) { showNotification('ベースにする構成が画面にありません。', 'error'); return; }
+
+        const tKey = `gradeTemplate_slot_${name}`;
+        const tData = JSON.parse(JSON.stringify(gradeData));
+
+        function clearScores(obj) {
+            for (const k in obj) {
+                if (obj[k] && typeof obj[k] === 'object' && obj[k].hasOwnProperty('score')) {
+                    obj[k].score = 0;
+                    obj[k].target_score = 0;
+                    obj[k].average = 0;
+                } else if (obj[k] && typeof obj[k] === 'object') {
+                    clearScores(obj[k]);
+                }
+            }
+        }
+        clearScores(tData);
+
+        localStorage.setItem(tKey, JSON.stringify(tData));
+        const tIdx = getTemplateIndex();
+        if (!tIdx.includes(tKey)) {
+            tIdx.push(tKey);
+            localStorage.setItem(TPL_INDEX_KEY, JSON.stringify(tIdx));
+        }
+        newTemplateNameInput.value = '';
+        updateSelectors();
+        showNotification(`テンプレ「${name}」を保存しました。`);
+    });
+
+    // テンプレ削除
+    deleteTemplateButton.addEventListener('click', () => {
+        const val = templateSelector.value;
+        if (!val) { showNotification('削除するテンプレを選んでください。', 'error'); return; }
+        if (!confirm('このテンプレを削除しますか？')) return;
+
+        localStorage.removeItem(val);
+        let tIdx = getTemplateIndex();
+        tIdx = tIdx.filter(k => k !== val);
+        localStorage.setItem(TPL_INDEX_KEY, JSON.stringify(tIdx));
+        updateSelectors();
+        showNotification('テンプレを削除しました。');
+    });
+
+    // GUI教科追加
+    addSubjectButton.addEventListener('click', () => {
+        const subName = addSubjectNameInput.value.trim();
+        if (!subName) { showNotification('教科名を入れてください。', 'error'); return; }
+        if (!gradeData) return;
+
+        const isGroup = isGroupCheckbox.checked;
+        const parentGroup = parentGroupSelector.value;
+
+        if (isGroup) {
+            if (gradeData[subName]) { showNotification('既に存在する名前です。', 'error'); return; }
+            gradeData[subName] = {};
+        } else {
+            const defaultItem = { "target_score": 0, "score": 0, "best_score": 100, "average": 0 };
+            if (parentGroup) {
+                if (gradeData[parentGroup][subName]) { showNotification('グループ内に既に存在。', 'error'); return; }
+                gradeData[parentGroup][subName] = defaultItem;
+            } else {
+                if (gradeData[subName]) { showNotification('既に存在する教科。', 'error'); return; }
+                gradeData[subName] = defaultItem;
+            }
+        }
+        
+        addSubjectNameInput.value = '';
+        isGroupCheckbox.checked = false;
+        saveToLocalStorage();
+        renderGrades();
+        showNotification(`「${subName}」を追加しました。`);
+    });
+
+    // テーブル内クリック操作（開閉 ＆ 並べ替え ＆ 消去ボタン）
+    gradesContainer.addEventListener('click', (event) => {
+        // 並べ替えボタン
+        if (event.target.classList.contains('move-btn')) {
+            event.stopPropagation();
+            const main = event.target.dataset.main;
+            const sub = event.target.dataset.sub;
+            const dir = event.target.dataset.dir;
+
+            if (sub) {
+                gradeData[main] = reorderObjectKeys(gradeData[main], sub, dir);
+            } else {
+                gradeData = reorderObjectKeys(gradeData, main, dir);
+            }
+            
+            saveToLocalStorage();
+            renderGrades();
+            return;
+        }
+
+        // 消去ボタン
+        if (event.target.classList.contains('delete-row-btn')) {
+            event.stopPropagation();
+            const main = event.target.dataset.main;
+            const sub = event.target.dataset.sub;
+
+            if (!confirm(`「${sub || main}」を削除してよろしいですか？`)) return;
+
+            if (sub) {
+                delete gradeData[main][sub];
+            } else {
+                delete gradeData[main];
+            }
+            saveToLocalStorage();
+            renderGrades();
+            showNotification('削除しました。');
+            return;
+        }
+
+        // グループ開閉
+        const headerRow = event.target.closest('tr.collapsible');
+        if (!headerRow) return;
+        headerRow.classList.toggle('open');
+        const subjectGroup = headerRow.dataset.subjectGroup;
+        document.querySelectorAll(`tr[data-parent-subject="${subjectGroup}"]`).forEach(r => r.classList.toggle('hidden'));
+    });
+
+    // 入力値の変更監視
+    gradesContainer.addEventListener('change', (event) => {
+        const input = event.target;
+        if (!input.classList.contains('cell-input')) return;
+        const main = input.dataset.mainSubject; const sub = input.dataset.subSubject; const prop = input.dataset.property;
+        const val = prop === 'average' ? parseFloat(input.value) : parseInt(input.value, 10);
+
+        if (isNaN(val) || val < 0) {
+            showNotification('数値を正しく入力してください。', 'error');
+            return;
+        }
+        const obj = sub ? gradeData[main][sub] : gradeData[main];
+        obj[prop] = val;
+        isDirty = true;
+        saveToLocalStorage();
+        renderGrades();
+    });
+
+    // 一括エクスポート
+    bulkExportButton.addEventListener('click', () => {
+        const idx = getStoredIndex(); const tIdx = getTemplateIndex();
+        const pkg = { version: "2.0", index: idx, t_index: tIdx, slots: {}, t_slots: {} };
+        idx.forEach(k => { pkg.slots[k] = JSON.parse(localStorage.getItem(k)); });
+        tIdx.forEach(k => { pkg.t_slots[k] = JSON.parse(localStorage.getItem(k)); });
+
+        const blob = new Blob([JSON.stringify(pkg, null, 4)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'all_grades_and_templates.json';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showNotification('全部一括で書き出しました。');
+    });
+
+    // 一括インポート
+    bulkImportButton.addEventListener('click', () => bulkFileInput.click());
+    bulkFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        if (!confirm('ブラウザ内の全てのデータとテンプレが、ファイルの内容で完全に上書きされます。よろしいですか？')) return;
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            try {
+                const pkg = JSON.parse(evt.target.result);
+                getStoredIndex().forEach(k => localStorage.removeItem(k));
+                getTemplateIndex().forEach(k => localStorage.removeItem(k));
+                localStorage.removeItem(INDEX_KEY); localStorage.removeItem(TPL_INDEX_KEY);
+
+                if (pkg.index && pkg.slots) {
+                    pkg.index.forEach(k => localStorage.setItem(k, JSON.stringify(pkg.slots[k])));
+                    localStorage.setItem(INDEX_KEY, JSON.stringify(pkg.index));
+                }
+                if (pkg.t_index && pkg.t_slots) {
+                    pkg.t_index.forEach(k => localStorage.setItem(k, JSON.stringify(pkg.t_slots[k])));
+                    localStorage.setItem(TPL_INDEX_KEY, JSON.stringify(pkg.t_index));
+                }
+
+                currentDataKey = ''; gradeData = null;
+                renderGrades();
+                showNotification('すべてクリーンインポートしました！');
+            } catch (err) { showNotification('ファイル形式が不正です。', 'error'); }
+        };
+        reader.readAsText(file, 'UTF-8');
+    });
+
+    // 単一ファイル入出力
+    function readFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                gradeData = JSON.parse(e.target.result);
+                const name = file.name.replace('.json', '');
+                currentDataKey = `gradeData_slot_${name}`;
+                saveToLocalStorage(); renderGrades();
+                showNotification(`「${name}」として読み込みました。`);
+            } catch (err) { showNotification('無効なJSONです', 'error'); }
+        };
+        reader.readAsText(file, 'UTF-8');
+    }
+    loadButton.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => readFile(e.target.files[0]));
+    saveButton.addEventListener('click', () => {
+        if (!gradeData) return;
+        const blob = new Blob([JSON.stringify(gradeData, null, 4)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.download = currentDataKey ? `${currentDataKey.replace('gradeData_slot_', '')}.json` : 'data.json';
+        a.href = url; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    });
+
+    window.addEventListener('beforeunload', (e) => { if (isDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+    // 初期化
+    updateSelectors();
+});
+    </script>
+</body>
+</html>
