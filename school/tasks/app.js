@@ -162,12 +162,12 @@ function render() {
     buttons.append(edit, del);
     card.append(buttons);
     (t.is_optional ? optionalRoot : requiredRoot).append(card);
-    if (!requiredRoot.children.length) {
-      requiredRoot.append(element("p", "", "表示する課題なし"));
-    }
-    if (!optionalRoot.children.length) {
-      optionalRoot.append(element("p", "", "表示する課題なし"));
-    }
+  }
+  if (!requiredRoot.children.length) {
+    requiredRoot.append(element("p", "", "表示する課題なし"));
+  }
+  if (!optionalRoot.children.length) {
+    optionalRoot.append(element("p", "", "表示する課題なし"));
   }
 }
 async function load() {
