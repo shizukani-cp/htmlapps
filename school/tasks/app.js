@@ -129,7 +129,7 @@ function render() {
       saveCompleted();
       render();
     });
-    label.append(check, document.createTextNode(" 完了"));
+    label.append(check);
     row.append(label, element("h3", "", t.title));
     card.append(row);
     const badges = element("div", "badges");
