@@ -264,3 +264,10 @@ button {
   border-bottom: 1px solid #ccc;
   padding-bottom: 8px;
 }
+#notificationWarning:not([hidden]) {
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid #b45309;
+  background: #fff7ed;
+  color: #92400e;
+}

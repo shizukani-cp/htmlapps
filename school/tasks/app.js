@@ -241,3 +241,114 @@ document.addEventListener("visibilitychange", () => {
 });
 if (serverUrl) load();
 else openServerSettings();
+const NOTIFICATION_INTERVAL = 5 * 60 * 1000;
+
+function getOverdueRequiredTasks() {
+  const now = new Date();
+  const today = new Date(
+    now.getTime() - now.getTimezoneOffset() * 60000
+  ).toISOString().slice(0, 10);
+
+  return tasks.filter(t =>
+    !t.is_optional &&
+    !completed[t.id] &&
+    t.due_at &&
+    t.due_at.slice(0, 10) < today
+  );
+}
+
+async function notifyOverdueTasks() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  if (!serverUrl) return;
+
+  try {
+    // 通知前に最新の課題一覧を取得
+    const result = await api("/api/tasks");
+    if (!Array.isArray(result)) return;
+
+    tasks = result;
+    render();
+
+    const overdue = getOverdueRequiredTasks();
+    if (!overdue.length) return;
+
+    const notification = new Notification("期限切れの必須課題", {
+      body: `${overdue.length}件の必須課題が期限切れ\n` +
+        overdue.slice(0, 3).map(t => `・${t.title}`).join("\n"),
+      tag: "overdue-required-tasks"
+    });
+
+    notification.onclick = () => {
+      window.focus();
+      notification.close();
+    };
+  } catch (error) {
+    console.error("通知確認失敗:", error);
+  }
+}
+setInterval(notifyOverdueTasks, NOTIFICATION_INTERVAL);
+
+const notificationKey = "class-tasks-notifications-enabled";
+let notificationsEnabled =
+  localStorage.getItem(notificationKey) !== "false";
+
+function updateNotificationUI() {
+  const button = $("toggleNotifications");
+
+  button.textContent = notificationsEnabled
+    ? "通知：ON"
+    : "通知：OFF";
+}
+
+$("toggleNotifications").addEventListener("click", async () => {
+  if (notificationsEnabled) {
+    if (!confirm("通知を無効にする？")) return;
+
+    notificationsEnabled = false;
+    localStorage.setItem(notificationKey, "false");
+  } else {
+    if (!("Notification" in window)) {
+      status("通知非対応のブラウザー");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      status("ブラウザー設定から通知を許可してください");
+      return;
+    }
+
+    notificationsEnabled = true;
+    localStorage.setItem(notificationKey, "true");
+  }
+
+  updateNotificationUI();
+});
+
+updateNotificationUI();
+
+function checkNotificationPermission() {
+  if (!("Notification" in window)) return;
+
+  const dialog = $("notificationDialog");
+
+  if (Notification.permission === "default") {
+    if (!dialog.open) dialog.showModal();
+  } else if (dialog.open) {
+    dialog.close();
+  }
+}
+
+$("requestNotification").addEventListener("click", async () => {
+  const permission = await Notification.requestPermission();
+
+  if (permission === "default") {
+    status("ブラウザーで通知の許可・拒否を選択してください");
+  }
+
+  checkNotificationPermission();
+});
+
+checkNotificationPermission();
